@@ -31,7 +31,19 @@
         </section>
 
         <section class="panel">
-            <h2>Active Loans</h2>
+            <div class="panel-heading">
+                <h2>Active Loans</h2>
+
+                <!-- GT-105: Overdue Loan Counter -->
+                <span
+                    id="overdue-counter"
+                    class="overdue-counter"
+                    role="status"
+                    aria-live="polite">
+                    0 Overdue Loans
+                </span>
+            </div>
+
             <div id="active-loans-list" class="item-list"></div>
         </section>
     </main>

@@ -1,3 +1,4 @@
+
 /* css/components.css - Component level styles */
 
 /* Item Lists */
@@ -74,14 +75,52 @@
     margin-bottom: 4px;
 }
 
-/* Overdue Loan Highlight - GT-105 */
+/* GT-105: Overdue Loan Highlight */
 .loan-card.overdue {
     background-color: var(--danger-bg);
     border-color: #feb2b2;
-    border-left-color: #e53e3e;
+    border-left: 4px solid #e53e3e;
 }
 
 .loan-card.overdue p {
+    color: var(--danger-text);
+}
+
+.loan-card .overdue-warning {
+    font-weight: 700;
+    margin-top: 8px;
+    margin-bottom: 10px;
+}
+
+/* GT-105: Active Loans Header */
+.panel-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.panel-heading h2 {
+    margin-bottom: 0;
+    flex: 1;
+}
+
+/* GT-105: Overdue Counter */
+.overdue-counter {
+    display: inline-block;
+    padding: 5px 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border-radius: 12px;
+    background-color: var(--success-bg);
+    color: var(--success-text);
+    white-space: nowrap;
+}
+
+.overdue-counter.has-overdue {
+    background-color: var(--danger-bg);
     color: var(--danger-text);
 }
 
@@ -121,9 +160,14 @@
     outline-offset: 2px;
 }
 
-/* GT-101: Equipment Checkout Button */
+/* Equipment Checkout Button */
 .equipment-card .btn {
     margin-top: 12px;
+}
+
+/* GT-104: Return Equipment Button */
+.loan-card .btn {
+    margin-top: 10px;
 }
 
 /* GT-101: Checkout Modal */

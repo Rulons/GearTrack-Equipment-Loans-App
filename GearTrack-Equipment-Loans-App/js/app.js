@@ -40,6 +40,51 @@ function createTextElement(tagName, content, className = '') {
 }
 
 /**
+ * GT-105: Get today's date using the local calendar.
+ *
+ * @returns {string} Date in YYYY-MM-DD format.
+ */
+function getTodayDate() {
+    const today = new Date();
+
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+}
+
+/**
+ * GT-105: Check whether an active loan is overdue.
+ *
+ * @param {Object} loan - Loan record.
+ * @param {string} today - Current date.
+ * @returns {boolean}
+ */
+function isLoanOverdue(loan, today) {
+    return loan.status === 'active' &&
+        typeof loan.dueDate === 'string' &&
+        /^\d{4}-\d{2}-\d{2}$/.test(loan.dueDate) &&
+        loan.dueDate < today;
+}
+
+/**
+ * GT-105: Update the overdue loan counter.
+ *
+ * @param {number} count - Number of overdue loans.
+ */
+function updateOverdueCounter(count) {
+    const counter = document.getElementById('overdue-counter');
+
+    const label = count === 1
+        ? '1 Overdue Loan'
+        : `${count} Overdue Loans`;
+
+    counter.textContent = label;
+    counter.classList.toggle('has-overdue', count > 0);
+}
+
+/**
  * GT-102: Generate category options using equipment data.
  */
 async function setupCategoryFilter() {
@@ -140,7 +185,7 @@ async function renderEquipmentList() {
 
 /**
  * Render active loan records.
- * GT-104: Add a return button to each active loan.
+ * Include return actions and overdue highlighting.
  */
 async function renderActiveLoans() {
     const container = document.getElementById('active-loans-list');
@@ -151,6 +196,14 @@ async function renderActiveLoans() {
     const activeLoans = loans.filter(
         loan => loan.status === 'active'
     );
+
+    const today = getTodayDate();
+
+    const overdueLoans = activeLoans.filter(
+        loan => isLoanOverdue(loan, today)
+    );
+
+    updateOverdueCounter(overdueLoans.length);
 
     container.replaceChildren();
 
@@ -174,6 +227,13 @@ async function renderActiveLoans() {
 
         card.dataset.loanId = loan.id;
 
+        // GT-105: Highlight overdue loans.
+        const overdue = isLoanOverdue(loan, today);
+
+        if (overdue) {
+            card.classList.add('overdue');
+        }
+
         const heading = createTextElement(
             'h4',
             item ? item.name : 'Unknown Equipment'
@@ -189,7 +249,19 @@ async function renderActiveLoans() {
             `Due Date: ${loan.dueDate}`
         );
 
-        // GT-104: Return button
+        card.append(heading, borrower, dueDate);
+
+        if (overdue) {
+            const warning = createTextElement(
+                'p',
+                'Overdue - Return date has passed.',
+                'overdue-warning'
+            );
+
+            card.appendChild(warning);
+        }
+
+        // GT-104: Return button.
         const returnButton = document.createElement('button');
 
         returnButton.type = 'button';
@@ -217,17 +289,12 @@ async function renderActiveLoans() {
 
                 errorMessage.setAttribute('role', 'alert');
                 card.appendChild(errorMessage);
+
                 returnButton.disabled = false;
             }
         });
 
-        card.append(
-            heading,
-            borrower,
-            dueDate,
-            returnButton
-        );
-
+        card.appendChild(returnButton);
         container.appendChild(card);
     });
 }
@@ -248,15 +315,8 @@ function openCheckoutModal(item) {
     document.getElementById('checkout-equipment-name').textContent =
         `Equipment: ${item.name}`;
 
-    const today = new Date();
-
-    const localToday = [
-        today.getFullYear(),
-        String(today.getMonth() + 1).padStart(2, '0'),
-        String(today.getDate()).padStart(2, '0')
-    ].join('-');
-
-    document.getElementById('return-date').min = localToday;
+    // Use the current local date as the earliest return date.
+    document.getElementById('return-date').min = getTodayDate();
 
     document.getElementById('checkout-error').hidden = true;
 

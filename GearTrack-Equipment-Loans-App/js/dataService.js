@@ -1,9 +1,9 @@
 
 /**
- * Storage keys used in localStorage for this application.
- * @readonly
- * @enum {string}
+ * Data access service for equipment and loan records.
+ * @module dataService
  */
+
 const STORAGE_KEYS = {
     EQUIPMENT: 'geartrack_equipment',
     LOANS: 'geartrack_loans'
@@ -11,32 +11,32 @@ const STORAGE_KEYS = {
 
 /**
  * @typedef {Object} Equipment
- * @property {string} id - Unique equipment identifier.
- * @property {string} name - Human-readable equipment name.
- * @property {string} category - Equipment category.
- * @property {'available'|'loaned'} status - Equipment availability.
+ * @property {string} id
+ * @property {string} name
+ * @property {string} category
+ * @property {'available'|'loaned'} status
  */
 
 /**
  * @typedef {Object} Loan
- * @property {string} id - Unique loan identifier.
- * @property {string} equipmentId - ID of the loaned equipment.
- * @property {string} borrowerName - Borrower's name.
- * @property {string} borrowerEmail - Borrower's email address.
- * @property {string} dueDate - Return due date.
- * @property {'active'|'returned'} status - Current loan status.
+ * @property {string} id
+ * @property {string} equipmentId
+ * @property {string} borrowerName
+ * @property {string} borrowerEmail
+ * @property {string} dueDate
+ * @property {'active'|'returned'} status
  */
 
 /**
  * @typedef {Object} NewLoanData
- * @property {string} equipmentId - Equipment being loaned.
- * @property {string} borrowerName - Borrower's name.
- * @property {string} borrowerEmail - Borrower's email.
- * @property {string} dueDate - Expected return date.
+ * @property {string} equipmentId
+ * @property {string} borrowerName
+ * @property {string} borrowerEmail
+ * @property {string} dueDate
  */
 
 /**
- * Initial equipment data.
+ * Initial equipment records.
  * @type {Equipment[]}
  */
 const initialEquipment = [
@@ -67,7 +67,7 @@ const initialEquipment = [
 ];
 
 /**
- * Initial loan data.
+ * Initial loan records.
  * @type {Loan[]}
  */
 const initialLoans = [
@@ -82,7 +82,7 @@ const initialLoans = [
 ];
 
 /**
- * Seed localStorage with initial data if none exists.
+ * Add sample records when storage is empty.
  */
 function seedInitialData() {
     if (!localStorage.getItem(STORAGE_KEYS.EQUIPMENT)) {
@@ -103,13 +103,25 @@ function seedInitialData() {
 seedInitialData();
 
 /**
- * Data access service.
- * All storage operations are handled here.
+ * Return the current local date in YYYY-MM-DD format.
+ */
+function getTodayDate() {
+    const today = new Date();
+
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+}
+
+/**
+ * All data retrieval and persistence operations.
  */
 export const dataService = {
 
     /**
-     * Retrieve all equipment records.
+     * Retrieve equipment records.
      * @returns {Promise<Equipment[]>}
      */
     async getEquipment() {
@@ -118,7 +130,7 @@ export const dataService = {
     },
 
     /**
-     * Retrieve all loan records.
+     * Retrieve loan records.
      * @returns {Promise<Loan[]>}
      */
     async getLoans() {
@@ -127,10 +139,7 @@ export const dataService = {
     },
 
     /**
-     * GT-101: Save a new equipment loan.
-     *
-     * Checks equipment availability before creating the loan.
-     * Generates a unique loan ID and updates equipment status.
+     * GT-101: Create a new equipment loan.
      *
      * @param {NewLoanData} loanData
      * @returns {Promise<Loan>}
@@ -175,12 +184,9 @@ export const dataService = {
     },
 
     /**
-     * GT-104: Mark an active loan as returned.
+     * GT-104: Return loaned equipment.
      *
-     * Updates the loan record and makes the equipment
-     * available for another checkout.
-     *
-     * @param {string} loanId - ID of the loan being returned.
+     * @param {string} loanId
      * @returns {Promise<Loan>}
      */
     async returnLoan(loanId) {
@@ -204,7 +210,9 @@ export const dataService = {
         );
 
         if (!item) {
-            throw new Error('Equipment associated with this loan was not found.');
+            throw new Error(
+                'Equipment associated with this loan was not found.'
+            );
         }
 
         loan.status = 'returned';
@@ -221,5 +229,40 @@ export const dataService = {
         );
 
         return loan;
+    },
+
+    /**
+     * GT-107: Calculate department usage statistics.
+     *
+     * @returns {Promise<Object>}
+     */
+    async getStats() {
+        const equipment = await this.getEquipment();
+        const loans = await this.getLoans();
+
+        const totalItems = equipment.length;
+
+        const loanedItems = equipment.filter(
+            item => item.status === 'loaned'
+        ).length;
+
+        const currentlyLoanedPercentage = totalItems === 0
+            ? 0
+            : Math.round((loanedItems / totalItems) * 100);
+
+        const today = getTodayDate();
+
+        const overdueItems = loans.filter(loan => {
+            return loan.status === 'active' &&
+                typeof loan.dueDate === 'string' &&
+                /^\d{4}-\d{2}-\d{2}$/.test(loan.dueDate) &&
+                loan.dueDate < today;
+        }).length;
+
+        return {
+            totalItems,
+            currentlyLoanedPercentage,
+            overdueItems
+        };
     }
 };

@@ -9,6 +9,44 @@
     gap: 12px;
 }
 
+/* GT-107: Statistics Dashboard */
+.stats-dashboard {
+    max-width: 1200px;
+    margin: 0 auto 24px auto;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+}
+
+@media (min-width: 600px) {
+    .stats-dashboard {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.stats-card {
+    padding: 20px;
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    text-align: center;
+}
+
+.stats-card h2 {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+}
+
+.stats-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--primary);
+    line-height: 1.2;
+}
+
 /* Equipment Cards */
 .equipment-card {
     padding: 14px 18px;
@@ -45,7 +83,7 @@
     margin-bottom: 8px;
 }
 
-/* Status Variants */
+/* Equipment Status */
 .status-available {
     border-left: 4px solid #38a169;
 }
@@ -92,7 +130,7 @@
     margin-bottom: 10px;
 }
 
-/* GT-105: Active Loans Header */
+/* Active Loans Header */
 .panel-heading {
     display: flex;
     align-items: flex-start;
@@ -160,12 +198,8 @@
     outline-offset: 2px;
 }
 
-/* Equipment Checkout Button */
-.equipment-card .btn {
-    margin-top: 12px;
-}
-
-/* GT-104: Return Equipment Button */
+/* Checkout and Return Buttons */
+.equipment-card .btn,
 .loan-card .btn {
     margin-top: 10px;
 }

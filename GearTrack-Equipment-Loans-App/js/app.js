@@ -14,18 +14,11 @@ window.addEventListener('DOMContentLoaded', start);
 function start() {
     setupCategoryFilter();
     setupCheckoutModal();
-
-    renderEquipmentList();
-    renderActiveLoans();
+    refreshDashboard();
 }
 
 /**
- * Create an HTML element containing safe text.
- *
- * @param {string} tagName - HTML element to create.
- * @param {string} content - Text to display.
- * @param {string} className - Optional CSS class.
- * @returns {HTMLElement}
+ * Create an element containing safe text.
  */
 function createTextElement(tagName, content, className = '') {
     const element = document.createElement(tagName);
@@ -40,9 +33,7 @@ function createTextElement(tagName, content, className = '') {
 }
 
 /**
- * GT-105: Get today's date using the local calendar.
- *
- * @returns {string} Date in YYYY-MM-DD format.
+ * Return today's local date in YYYY-MM-DD format.
  */
 function getTodayDate() {
     const today = new Date();
@@ -55,11 +46,7 @@ function getTodayDate() {
 }
 
 /**
- * GT-105: Check whether an active loan is overdue.
- *
- * @param {Object} loan - Loan record.
- * @param {string} today - Current date.
- * @returns {boolean}
+ * GT-105: Determine whether a loan is overdue.
  */
 function isLoanOverdue(loan, today) {
     return loan.status === 'active' &&
@@ -69,23 +56,47 @@ function isLoanOverdue(loan, today) {
 }
 
 /**
- * GT-105: Update the overdue loan counter.
- *
- * @param {number} count - Number of overdue loans.
+ * GT-105: Update the overdue counter.
  */
 function updateOverdueCounter(count) {
     const counter = document.getElementById('overdue-counter');
 
-    const label = count === 1
+    counter.textContent = count === 1
         ? '1 Overdue Loan'
         : `${count} Overdue Loans`;
 
-    counter.textContent = label;
     counter.classList.toggle('has-overdue', count > 0);
 }
 
 /**
- * GT-102: Generate category options using equipment data.
+ * GT-107: Refresh statistics, equipment and loans.
+ */
+async function refreshDashboard() {
+    await Promise.all([
+        renderStats(),
+        renderEquipmentList(),
+        renderActiveLoans()
+    ]);
+}
+
+/**
+ * GT-107: Display department statistics.
+ */
+async function renderStats() {
+    const stats = await dataService.getStats();
+
+    document.getElementById('total-items').textContent =
+        stats.totalItems;
+
+    document.getElementById('loaned-percentage').textContent =
+        `${stats.currentlyLoanedPercentage}%`;
+
+    document.getElementById('overdue-items').textContent =
+        stats.overdueItems;
+}
+
+/**
+ * GT-102: Generate category options from equipment data.
  */
 async function setupCategoryFilter() {
     const select = document.getElementById('category-select');
@@ -114,8 +125,7 @@ async function setupCategoryFilter() {
 }
 
 /**
- * Render equipment cards with category filtering
- * and checkout functionality.
+ * Render equipment with category filtering and checkout buttons.
  */
 async function renderEquipmentList() {
     const container = document.getElementById('equipment-list');
@@ -184,8 +194,7 @@ async function renderEquipmentList() {
 }
 
 /**
- * Render active loan records.
- * Include return actions and overdue highlighting.
+ * Render active loans with return actions and overdue highlighting.
  */
 async function renderActiveLoans() {
     const container = document.getElementById('active-loans-list');
@@ -204,7 +213,6 @@ async function renderActiveLoans() {
     );
 
     updateOverdueCounter(overdueLoans.length);
-
     container.replaceChildren();
 
     if (activeLoans.length === 0) {
@@ -224,10 +232,8 @@ async function renderActiveLoans() {
 
         const card = document.createElement('div');
         card.classList.add('loan-card');
-
         card.dataset.loanId = loan.id;
 
-        // GT-105: Highlight overdue loans.
         const overdue = isLoanOverdue(loan, today);
 
         if (overdue) {
@@ -261,7 +267,6 @@ async function renderActiveLoans() {
             card.appendChild(warning);
         }
 
-        // GT-104: Return button.
         const returnButton = document.createElement('button');
 
         returnButton.type = 'button';
@@ -273,11 +278,7 @@ async function renderActiveLoans() {
 
             try {
                 await dataService.returnLoan(loan.id);
-
-                await Promise.all([
-                    renderEquipmentList(),
-                    renderActiveLoans()
-                ]);
+                await refreshDashboard();
 
             } catch (error) {
                 console.error('Return failed:', error);
@@ -300,9 +301,7 @@ async function renderActiveLoans() {
 }
 
 /**
- * GT-101: Open the checkout form for selected equipment.
- *
- * @param {Object} item - Selected equipment item.
+ * GT-101: Open the checkout form.
  */
 function openCheckoutModal(item) {
     const modal = document.getElementById('checkout-modal');
@@ -315,7 +314,6 @@ function openCheckoutModal(item) {
     document.getElementById('checkout-equipment-name').textContent =
         `Equipment: ${item.name}`;
 
-    // Use the current local date as the earliest return date.
     document.getElementById('return-date').min = getTodayDate();
 
     document.getElementById('checkout-error').hidden = true;
@@ -324,7 +322,7 @@ function openCheckoutModal(item) {
 }
 
 /**
- * GT-101: Handle checkout form events and submissions.
+ * GT-101: Handle checkout form submission.
  */
 function setupCheckoutModal() {
     const modal = document.getElementById('checkout-modal');
@@ -366,11 +364,7 @@ function setupCheckoutModal() {
             await dataService.saveLoan(loanData);
 
             modal.close();
-
-            await Promise.all([
-                renderEquipmentList(),
-                renderActiveLoans()
-            ]);
+            await refreshDashboard();
 
         } catch (error) {
             errorMessage.textContent = error.message;
